@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terraria Clicker - Modo Insano</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #0c0c2c, #1a1a40);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+            max-width: 900px;
+            width: 95%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            #game-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #stats-panel {
+            text-align: left;
+            grid-column: span 2;
+        }
+
+        #clicker-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            grid-column: span 2;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #ff3366;
+            text-shadow: 0 0 15px #ff0055;
+            grid-column: span 2;
+            font-size: 2.2em;
+        }
+
+        #coins {
+            font-size: 1.8em;
+            margin: 10px 0;
+            color: #ffcc00;
+        }
+
+        #clicker {
+            width: 120px;
+            height: 120px;
+            border: 2px solid #ff3366;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.3s;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            color: white;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            background: rgba(30, 30, 60, 0.7);
+        }
+
+        #clicker:active {
+            transform: scale(0.92);
+        }
+
+        .stat {
+            margin: 8px 0;
+            font-size: 1.1em;
+        }
+
+        .stat-value {
+            color: #ff3366;
+            font-weight: bold;
+        }
+
+        #main-shop {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .shop-section {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .upgrade, .miner {
+            background: rgba(40, 20, 40, 0.6);
+            border: 1px solid #ff3366;
+            color: #ffccaa;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            text-align: left;
+        }
+
+        .upgrade:hover, .miner:hover {
+            background: rgba(80, 30, 50, 0.7);
+            border-color: #ff6699;
+        }
+
+        .upgrade:disabled, .miner:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .upgrade h3, .miner h3 {
+            margin: 0 0 5px 0;
+            color: #ff6699;
+            font-size: 1.1em;
+        }
+
+        .upgrade p, .miner p {
+            margin: 0;
+            font-size: 0.85em;
+            color: #ffccaa;
+        }
+
+        .section-title {
+            color: #ff6699;
+            margin: 15px 0 10px 0;
+            border-bottom: 1px solid #ff6699;
+            padding-bottom: 5px;
+            text-align: center;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 10, 20, 0.9);
+            color: #ffcc00;
+            padding: 10px 15px;
+            border-radius: 5px;
+            border-left: 3px solid #ff6699;
+            transform: translateX(200%);
+            transition: transform 0.3s ease-out;
+            z-index: 1000;
+            font-weight: bold;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .achievements {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .achievement {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: help;
+            border: 1px solid #555;
+        }
+
+        .achievement.unlocked {
+            background: linear-gradient(135deg, #ffcc00, #ff6600);
+            color: black;
+            border-color: #ffcc00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 5px #ffcc00; }
+            50% { box-shadow: 0 0 15px #ff9900; }
+            100% { box-shadow: 0 0 5px #ffcc00; }
+        }
+
+        #music-toggle {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(20, 10, 20, 0.7);
+            color: white;
+            border: 1px solid #ff6699;
+            border-radius: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        #shop-toggle {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(20, 10, 20, 0.7);
+            color: white;
+            border: 1px solid #ff6699;
+            border-radius: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        #shop-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 5, 15, 0.95);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #shop-content {
+            background: rgba(25, 15, 35, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 95%;
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 2px solid #ff6699;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            #shop-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #shop-content h2 {
+            color: #ff6699;
+            margin-top: 0;
+            text-align: center;
+            font-size: 2em;
+            grid-column: span 2;
+        }
+
+        #shop-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #ff3366;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 1001;
+        }
+
+        .shop-category {
+            margin-bottom: 25px;
+        }
+
+        .shop-category h3 {
+            color: #ff99cc;
+            border-bottom: 1px solid #ff6699;
+            padding-bottom: 8px;
+            margin-top: 20px;
+            font-size: 1.3em;
+        }
+
+        .shop-item {
+            background: rgba(40, 20, 40, 0.6);
+            border: 1px solid #555;
+            color: #ffccaa;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            text-align: left;
+        }
+
+        .shop-item:hover {
+            background: rgba(80, 30, 50, 0.7);
+            border-color: #ff6699;
+        }
+
+        .shop-item:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .shop-item h4 {
+            margin: 0 0 5px 0;
+            color: #ff99cc;
+        }
+
+        .shop-item p {
+            margin: 0;
+            font-size: 0.85em;
+        }
+
+        .shop-item .cost {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            top: 10px;
+            right: 50%;
+            transform: translateX(50%);
+            background: #ff3366;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="difficulty-badge">DIFICULDADE: INSANA</div>
+    <div id="game-container">
+        <h1>Terraria Clicker - Modo Insano</h1>
+        
+        <div id="stats-panel">
+            <div id="coins">0 moedas</div>
+            <div class="stat">Clique: <span id="click-value" class="stat-value">1</span> moedas</div>
+            <div class="stat">Mineração Automática: <span id="auto-income" class="stat-value">0</span> moedas/s</div>
+            <div class="stat">Total Minado: <span id="total-mined" class="stat-value">0</span> moedas</div>
+            
+            <div class="achievements" id="achievements">
+                <div class="achievement" title="Sobrevivente: Minar 1.000 moedas">1k</div>
+                <div class="achievement" title="Guerreiro: Minar 100.000 moedas">100k</div>
+                <div class="achievement" title="Lenda: Minar 10.000.000 moedas">10M</div>
+                <div class="achievement" title="Deus: Minar 1.000.000.000 moedas">1B</div>
+                <div class="achievement" title="Criador: Minar 100.000.000.000 moedas">100B</div>
+                <div class="achievement" title="Eterno: Minar 10.000.000.000.000 moedas">10T</div>
+                <div class="achievement" title="Infinito: Minar 1.000.000.000.000.000 moedas">1Q</div>
+                <div class="achievement" title="Absoluto: Minar 100.000.000.000.000.000 moedas">100Q</div>
+            </div>
+        </div>
+        
+        <div id="clicker-panel">
+            <button id="clicker">⛏️</button>
+            
+            <div id="main-shop">
+                <div class="shop-section" id="upgrades-section">
+                    <!-- Itens serão carregados dinamicamente -->
+                </div>
+                
+                <div class="shop-section" id="miners-section">
+                    <!-- Itens serão carregados dinamicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <button id="music-toggle">🔊 Música ON</button>
+    <button id="shop-toggle">🏪 Loja Completa</button>
+    <div id="notification" class="notification"></div>
+
+    <div id="shop-modal">
+        <div id="shop-content">
+            <button id="shop-close">X</button>
+            <h2>Loja do Mercador - Modo Insano</h2>
+            
+            <div class="shop-category">
+                <h3>🛠️ Picaretas</h3>
+                <div class="shop-item" data-cost="1000" data-boost="10" data-type="click">
+                    <h4>⛏️ Picareta de Cobre</h4>
+                    <p>Custa: <span class="cost">1.000</span> moedas | +10 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="50000" data-boost="100" data-type="click">
+                    <h4>⛏️ Picareta de Ferro</h4>
+                    <p>Custa: <span class="cost">50.000</span> moedas | +100 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="2000000" data-boost="1000" data-type="click">
+                    <h4>⛏️ Picareta de Ouro</h4>
+                    <p>Custa: <span class="cost">2.000.000</span> moedas | +1.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="100000000" data-boost="10000" data-type="click">
+                    <h4>⛏️ Picareta de Mithril</h4>
+                    <p>Custa: <span class="cost">100.000.000</span> moedas | +10.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="5000000000" data-boost="100000" data-type="click">
+                    <h4>⛏️ Picareta de Adamantita</h4>
+                    <p>Custa: <span class="cost">5.000.000.000</span> moedas | +100.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000" data-boost="1000000" data-type="click">
+                    <h4>⛏️ Picareta de Meteorito</h4>
+                    <p>Custa: <span class="cost">100.000.000.000</span> moedas | +1.000.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="10000000000000" data-boost="10000000" data-type="click">
+                    <h4>⛏️ Picareta de Hellstone</h4>
+                    <p>Custa: <span class="cost">10.000.000.000.000</span> moedas | +10.000.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="1000000000000000" data-boost="100000000" data-type="click">
+                    <h4>⛏️ Picareta de Chlorofita</h4>
+                    <p>Custa: <span class="cost">1.000.000.000.000.000</span> moedas | +100.000.000 moedas por clique</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000000000" data-boost="10000000000" data-type="click">
+                    <h4>⛏️ Picareta Cósmica</h4>
+                    <p>Custa: <span class="cost">100.000.000.000.000.000</span> moedas | +10.000.000.000 moedas por clique</p>
+                </div>
+            </div>
+            
+            <div class="shop-category">
+                <h3>🤖 Automação</h3>
+                <div class="shop-item" data-cost="10000" data-income="10" data-type="auto">
+                    <h4>🤖 Goblin Miner</h4>
+                    <p>Custa: <span class="cost">10.000</span> moedas | Gera 10 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="500000" data-income="100" data-type="auto">
+                    <h4>🤖 Dwarf Engineer</h4>
+                    <p>Custa: <span class="cost">500.000</span> moedas | Gera 100 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="50000000" data-income="1000" data-type="auto">
+                    <h4>🤖 Steampunker</h4>
+                    <p>Custa: <span class="cost">50.000.000</span> moedas | Gera 1.000 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="1000000000" data-income="10000" data-type="auto">
+                    <h4>🤖 Cyborg Miner</h4>
+                    <p>Custa: <span class="cost">1.000.000.000</span> moedas | Gera 10.000 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000" data-income="100000" data-type="auto">
+                    <h4>🤖 Robô Quântico</h4>
+                    <p>Custa: <span class="cost">100.000.000.000</span> moedas | Gera 100.000 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="10000000000000" data-income="1000000" data-type="auto">
+                    <h4>🤖 IA de Mineração</h4>
+                    <p>Custa: <span class="cost">10.000.000.000.000</span> moedas | Gera 1.000.000 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="1000000000000000" data-income="10000000" data-type="auto">
+                    <h4>🤖 Nanobots Minerosos</h4>
+                    <p>Custa: <span class="cost">1.000.000.000.000.000</span> moedas | Gera 10.000.000 moedas/s</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000000000" data-income="100000000" data-type="auto">
+                    <h4>🤖 Singularidade Artificial</h4>
+                    <p>Custa: <span class="cost">100.000.000.000.000.000</span> moedas | Gera 100.000.000 moedas/s</p>
+                </div>
+            </div>
+            
+            <div class="shop-category">
+                <h3>✨ Melhorias Cósmicas</h3>
+                <div class="shop-item" data-cost="1000000" data-effect="click_multiplier" data-value="2">
+                    <h4>✨ Luvas de Mineração</h4>
+                    <p>Custa: <span class="cost">1.000.000</span> moedas | Dobra o valor do clique!</p>
+                </div>
+                <div class="shop-item" data-cost="100000000" data-effect="auto_multiplier" data-value="2">
+                    <h4>✨ Gerador de Energia</h4>
+                    <p>Custa: <span class="cost">100.000.000</span> moedas | Dobra a mineração automática!</p>
+                </div>
+                <div class="shop-item" data-cost="10000000000" data-effect="click_multiplier" data-value="5">
+                    <h4>✨ Anel do Mineiro</h4>
+                    <p>Custa: <span class="cost">10.000.000.000</span> moedas | Multiplica clique por 5!</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000000" data-effect="auto_multiplier" data-value="10">
+                    <h4>✨ Reator de Fusão</h4>
+                    <p>Custa: <span class="cost">100.000.000.000.000</span> moedas | Multiplica automático por 10!</p>
+                </div>
+                <div class="shop-item" data-cost="10000000000000000" data-effect="click_multiplier" data-value="20">
+                    <h4>✨ Artefato Cósmico</h4>
+                    <p>Custa: <span class="cost">10.000.000.000.000.000</span> moedas | Multiplica clique por 20!</p>
+                </div>
+                <div class="shop-item" data-cost="1000000000000000000" data-effect="auto_multiplier" data-value="50">
+                    <h4>✨ Singularidade de Energia</h4>
+                    <p>Custa: <span class="cost">1.000.000.000.000.000.000</span> moedas | Multiplica automático por 50!</p>
+                </div>
+            </div>
+            
+            <div class="shop-category">
+                <h3>🔥 Melhorias Épicas</h3>
+                <div class="shop-item" data-cost="1000000000000" data-effect="prestige" data-value="1">
+                    <h4>🔥 Reinício Cósmico</h4>
+                    <p>Custa: <span class="cost">1.000.000.000.000</span> moedas | Reinicia o jogo com bônus permanente!</p>
+                </div>
+                <div class="shop-item" data-cost="100000000000000000000" data-effect="time_warp" data-value="2">
+                    <h4>⏳ Distorção Temporal</h4>
+                    <p>Custa: <span class="cost">100.000.000.000.000.000.000</span> moedas | Dobra toda a produção por 120 segundos!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado do jogo - MODO INSANO
+        let gameState = {
+            coins: 0,
+            clickValue: 1,
+            autoIncome: 0,
+            totalMined: 0,
+            achievements: {
+                '1000': false,
+                '100000': false,
+                '10000000': false,
+                '1000000000': false,
+                '100000000000': false,
+                '10000000000000': false,
+                '1000000000000000': false,
+                '100000000000000000': false
+            },
+            clickerLevel: 0,
+            musicEnabled: true,
+            clickMultiplier: 1,
+            autoMultiplier: 1,
+            prestigeLevel: 0
+        };
+
+        // Elementos DOM
+        const coinsDisplay = document.getElementById('coins');
+        const clickValueDisplay = document.getElementById('click-value');
+        const autoIncomeDisplay = document.getElementById('auto-income');
+        const totalMinedDisplay = document.getElementById('total-mined');
+        const clicker = document.getElementById('clicker');
+        const notification = document.getElementById('notification');
+        const achievements = document.querySelectorAll('.achievement');
+        const musicToggle = document.getElementById('music-toggle');
+        const shopToggle = document.getElementById('shop-toggle');
+        const shopModal = document.getElementById('shop-modal');
+        const shopClose = document.getElementById('shop-close');
+        const shopItems = document.querySelectorAll('.shop-item');
+        const upgradesSection = document.getElementById('upgrades-section');
+        const minersSection = document.getElementById('miners-section');
+
+        // Configurações do cliquer por nível
+        const clickerConfig = [
+            { emoji: '⛏️', color: '#8B4513', glow: 'rgba(139, 69, 19, 0.7)' },
+            { emoji: '⛏️', color: '#B87333', glow: 'rgba(184, 115, 51, 0.8)' },
+            { emoji: '⛏️', color: '#C0C0C0', glow: 'rgba(192, 192, 192, 0.8)' },
+            { emoji: '⛏️', color: '#FFD700', glow: 'rgba(255, 215, 0, 0.8)' },
+            { emoji: '⛏️', color: '#4A90E2', glow: 'rgba(74, 144, 226, 0.8)' },
+            { emoji: '⛏️', color: '#32CD32', glow: 'rgba(50, 205, 50, 0.8)' },
+            { emoji: '⛏️', color: '#FF69B4', glow: 'rgba(255, 105, 180, 0.8)' },
+            { emoji: '⛏️', color: '#9370DB', glow: 'rgba(147, 112, 219, 0.8)' }
+        ];
+
+        // Configurar áudio
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Função para criar som de clique desafiador
+        function playClickSound() {
+            if (!gameState.musicEnabled) return;
+            
+            const impactOsc = audioContext.createOscillator();
+            const impactGain = audioContext.createGain();
+            impactOsc.connect(impactGain);
+            impactGain.connect(audioContext.destination);
+            impactOsc.type = 'sine';
+            impactOsc.frequency.setValueAtTime(80, audioContext.currentTime);
+            impactOsc.frequency.exponentialRampToValueAtTime(40, audioContext.currentTime + 0.15);
+            impactGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            impactGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            impactOsc.start();
+            impactOsc.stop(audioContext.currentTime + 0.3);
+            
+            const metalOsc = audioContext.createOscillator();
+            const metalGain = audioContext.createGain();
+            const metalFilter = audioContext.createBiquadFilter();
+            metalOsc.connect(metalFilter);
+            metalFilter.connect(metalGain);
+            metalGain.connect(audioContext.destination);
+            metalOsc.type = 'triangle';
+            metalOsc.frequency.setValueAtTime(400 + (gameState.clickerLevel * 80), audioContext.currentTime);
+            metalFilter.type = 'bandpass';
+            metalFilter.frequency.value = 600 + (gameState.clickerLevel * 120);
+            metalFilter.Q.value = 1.8;
+            metalGain.gain.setValueAtTime(0.2, audioContext.currentTime);
+            metalGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+            metalOsc.start();
+            metalOsc.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Função para som de compra
+        function playPurchaseSound() {
+            if (!gameState.musicEnabled) return;
+            
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, audioContext.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(660, audioContext.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioContext.currentTime + 0.2);
+        }
+
+        // Função para som de conquista épico
+        function playAchievementSound() {
+            if (!gameState.musicEnabled) return;
+            
+            const melody = [392.00, 523.25, 659.25, 783.99]; // G4, C5, E5, G5
+            const now = audioContext.currentTime;
+            
+            melody.forEach((freq, i) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.25, now + i * 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.2 + 0.3);
+                osc.start(now + i * 0.2);
+                osc.stop(now + i * 0.2 + 0.3);
+            });
+        }
+
+        // Função para tocar música contínua e infinita com ciclo de 16 segundos
+        function playBackgroundMusic() {
+            if (!gameState.musicEnabled) return;
+            
+            const now = audioContext.currentTime;
+            const cycleDuration = 16; // 16 segundos por ciclo (mais longo)
+            const subdivisions = 32; // 32 subdivisões por ciclo
+            const subdivisionDuration = cycleDuration / subdivisions;
+            
+            // Criar uma progressão harmônica contínua mais elaborada
+            const baseFreq = 110; // A2
+            const chords = [
+                [baseFreq, baseFreq * 1.2599, baseFreq * 1.4983], // A minor
+                [baseFreq * 1.1225, baseFreq * 1.4142, baseFreq * 1.6818], // B diminished
+                [baseFreq * 1.2599, baseFreq * 1.5874, baseFreq * 1.8877], // C major
+                [baseFreq * 1.4142, baseFreq * 1.7818, baseFreq * 2.1132], // D minor
+                [baseFreq * 1.4983, baseFreq * 1.8877, baseFreq * 2.2449], // E minor
+                [baseFreq * 1.6818, baseFreq * 2.1132, baseFreq * 2.5198], // F major
+                [baseFreq * 1.8877, baseFreq * 2.3784, baseFreq * 2.8284], // G major
+                [baseFreq * 2.0, baseFreq * 2.5198, baseFreq * 3.0], // A minor (octave)
+                [baseFreq * 2.1132, baseFreq * 2.6603, baseFreq * 3.1623], // B diminished (octave)
+                [baseFreq * 2.2449, baseFreq * 2.8284, baseFreq * 3.3636], // C major (octave)
+                [baseFreq * 2.3784, baseFreq * 2.9966, baseFreq * 3.5636], // D minor (octave)
+                [baseFreq * 2.5198, baseFreq * 3.1748, baseFreq * 3.7798], // E minor (octave)
+                [baseFreq * 2.6603, baseFreq * 3.3484, baseFreq * 3.9811], // F major (octave)
+                [baseFreq * 2.8284, baseFreq * 3.5636, baseFreq * 4.2379], // G major (octave)
+                [baseFreq * 3.0, baseFreq * 3.7798, baseFreq * 4.5], // A minor (2 octaves)
+                [baseFreq * 3.1623, baseFreq * 3.9811, baseFreq * 4.7434] // B diminished (2 octaves)
+            ];
+            
+            // Melodia contínua mais longa e variada
+            const melodyNotes = [
+                baseFreq * 2.0,      // A3
+                baseFreq * 2.2449,   // B3
+                baseFreq * 2.5198,   // C4
+                baseFreq * 2.8284,   // D4
+                baseFreq * 3.0,      // E4
+                baseFreq * 3.3636,   // F#4
+                baseFreq * 3.7798,   // G#4
+                baseFreq * 4.0,      // A4
+                baseFreq * 4.2379,   // B4
+                baseFreq * 4.5,      // C5
+                baseFreq * 4.7434,   // D5
+                baseFreq * 5.0,      // E5
+                baseFreq * 5.3183,   // F#5
+                baseFreq * 5.6569,   // G#5
+                baseFreq * 6.0,      // A5
+                baseFreq * 5.6569,   // G#5
+                baseFreq * 5.3183,   // F#5
+                baseFreq * 5.0,      // E5
+                baseFreq * 4.7434,   // D5
+                baseFreq * 4.5,      // C5
+                baseFreq * 4.2379,   // B4
+                baseFreq * 4.0,      // A4
+                baseFreq * 3.7798,   // G#4
+                baseFreq * 3.3636,   // F#4
+                baseFreq * 3.0,      // E4
+                baseFreq * 2.8284,   // D4
+                baseFreq * 2.5198,   // C4
+                baseFreq * 2.2449,   // B3
+                baseFreq * 2.0,      // A3
+                baseFreq * 1.8877,   // G3
+                baseFreq * 1.7818,   // F#3
+                baseFreq * 1.6818    // F3
+            ];
+            
+            // Tocar acordes de fundo suaves
+            for (let i = 0; i < subdivisions; i++) {
+                const chord = chords[i % chords.length];
+                chord.forEach((freq, j) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    const filter = audioContext.createBiquadFilter();
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioContext.destination);
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 1000;
+                    gain.gain.setValueAtTime(0.07, now + i * subdivisionDuration);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * subdivisionDuration);
+                    osc.start(now + i * subdivisionDuration);
+                    osc.stop(now + (i + 1) * subdivisionDuration);
+                });
+            }
+            
+            // Tocar melodia principal
+            melodyNotes.forEach((freq, i) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                filter.type = 'bandpass';
+                filter.frequency.value = freq;
+                filter.Q.value = 1.0;
+                gain.gain.setValueAtTime(0.14, now + i * (subdivisionDuration/2));
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * (subdivisionDuration/2));
+                osc.start(now + i * (subdivisionDuration/2));
+                osc.stop(now + (i + 1) * (subdivisionDuration/2));
+            });
+            
+            // Adicionar camada rítmica sutil
+            for (let i = 0; i < subdivisions * 2; i++) {
+                if (i % 4 === 0) {
+                    // Pulso suave
+                    const pulse = audioContext.createOscillator();
+                    const pulseGain = audioContext.createGain();
+                    pulse.connect(pulseGain);
+                    pulseGain.connect(audioContext.destination);
+                    pulse.type = 'sine';
+                    pulse.frequency.value = 55;
+                    pulseGain.gain.setValueAtTime(0.12, now + i * (subdivisionDuration/2));
+                    pulseGain.gain.exponentialRampToValueAtTime(0.001, now + i * (subdivisionDuration/2) + 0.15);
+                    pulse.start(now + i * (subdivisionDuration/2));
+                    pulse.stop(now + i * (subdivisionDuration/2) + 0.15);
+                }
+            }
+            
+            // Adicionar textura atmosférica
+            const atmosphere = audioContext.createOscillator();
+            const atmosphereGain = audioContext.createGain();
+            const atmosphereFilter = audioContext.createBiquadFilter();
+            atmosphere.connect(atmosphereFilter);
+            atmosphereFilter.connect(atmosphereGain);
+            atmosphereGain.connect(audioContext.destination);
+            atmosphere.type = 'sine';
+            atmosphere.frequency.value = 30;
+            atmosphereFilter.type = 'lowpass';
+            atmosphereFilter.frequency.value = 200;
+            atmosphereGain.gain.setValueAtTime(0.05, now);
+            atmosphereGain.gain.exponentialRampToValueAtTime(0.001, now + cycleDuration);
+            atmosphere.start(now);
+            atmosphere.stop(now + cycleDuration);
+            
+            // Repetir imediatamente para criar sensação infinita
+            setTimeout(playBackgroundMusic, cycleDuration * 1000);
+        }
+
+        // Formatar números grandes
+        function formatNumber(num) {
+            if (num >= 1e21) return (num / 1e21).toFixed(2) + 'S';
+            if (num >= 1e18) return (num / 1e18).toFixed(2) + 'Q';
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + 'T';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'B';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'M';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'k';
+            return num.toLocaleString();
+        }
+
+        // Atualizar aparência do cliquer
+        function updateClickerAppearance() {
+            const level = Math.min(gameState.clickerLevel, clickerConfig.length - 1);
+            const config = clickerConfig[level];
+            clicker.textContent = config.emoji;
+            clicker.style.color = config.color;
+            clicker.style.textShadow = `0 0 15px ${config.glow}`;
+            clicker.style.boxShadow = `0 0 20px ${config.glow}`;
+        }
+
+        // Mostrar notificação
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Atualizar conquistas e evoluir cliquer
+        function checkAchievements() {
+            const thresholds = [1000, 100000, 10000000, 1000000000, 100000000000, 10000000000000, 1000000000000000, 100000000000000000];
+            thresholds.forEach((threshold, index) => {
+                if (gameState.totalMined >= threshold && !gameState.achievements[threshold]) {
+                    gameState.achievements[threshold] = true;
+                    achievements[index].classList.add('unlocked');
+                    showNotification(`Conquista desbloqueada: ${achievements[index].title.split(':')[0]}!`);
+                    playAchievementSound();
+                    
+                    if (gameState.clickerLevel < clickerConfig.length - 1) {
+                        gameState.clickerLevel++;
+                        updateClickerAppearance();
+                        showNotification(`Sua picareta evoluiu para nível ${gameState.clickerLevel}!`);
+                    }
+                }
+            });
+        }
+
+        // Atualizar exibição
+        function updateDisplay() {
+            coinsDisplay.textContent = `${formatNumber(Math.floor(gameState.coins))} moedas`;
+            clickValueDisplay.textContent = formatNumber(Math.floor(gameState.clickValue * gameState.clickMultiplier * (1 + gameState.prestigeLevel * 0.1)));
+            autoIncomeDisplay.textContent = formatNumber(gameState.autoIncome * gameState.autoMultiplier * (1 + gameState.prestigeLevel * 0.1));
+            totalMinedDisplay.textContent = formatNumber(Math.floor(gameState.totalMined));
+            
+            // Atualizar estado dos itens da loja
+            shopItems.forEach(item => {
+                const cost = parseInt(item.dataset.cost);
+                item.disabled = gameState.coins < cost;
+            });
+            
+            // Verificar conquistas
+            checkAchievements();
+        }
+
+        // Clique no botão
+        clicker.addEventListener('click', () => {
+            const earned = gameState.clickValue * gameState.clickMultiplier * (1 + gameState.prestigeLevel * 0.1);
+            gameState.coins += earned;
+            gameState.totalMined += earned;
+            playClickSound();
+            updateDisplay();
+        });
+
+        // Comprar itens da loja
+        shopItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const cost = parseInt(item.dataset.cost);
+                const type = item.dataset.type;
+                const effect = item.dataset.effect;
+                
+                if (gameState.coins >= cost) {
+                    gameState.coins -= cost;
+                    playPurchaseSound();
+                    
+                    if (type === 'click') {
+                        const boost = parseInt(item.dataset.boost);
+                        gameState.clickValue += boost;
+                        showNotification(`+${formatNumber(boost)} moedas por clique!`);
+                    } else if (type === 'auto') {
+                        const income = parseInt(item.dataset.income);
+                        gameState.autoIncome += income;
+                        showNotification(`+${formatNumber(income)} moedas/s de mineração automática!`);
+                    } else if (effect === 'click_multiplier') {
+                        const value = parseFloat(item.dataset.value);
+                        gameState.clickMultiplier *= value;
+                        showNotification(`Multiplicador de clique x${value}!`);
+                    } else if (effect === 'auto_multiplier') {
+                        const value = parseFloat(item.dataset.value);
+                        gameState.autoMultiplier *= value;
+                        showNotification(`Multiplicador automático x${value}!`);
+                    } else if (effect === 'prestige') {
+                        const prestigeBonus = 1 + gameState.prestigeLevel;
+                        gameState.prestigeLevel++;
+                        gameState.coins = 0;
+                        gameState.clickValue = 1;
+                        gameState.autoIncome = 0;
+                        gameState.clickMultiplier = 1;
+                        gameState.autoMultiplier = 1;
+                        showNotification(`Reinício cósmico! Bônus: +${prestigeBonus * 10}% de produção!`);
+                    } else if (effect === 'time_warp') {
+                        const originalClick = gameState.clickValue;
+                        const originalAuto = gameState.autoIncome;
+                        gameState.clickValue *= 2;
+                        gameState.autoIncome *= 2;
+                        showNotification(`Distorção temporal ativada! Produção dobrada por 120s!`);
+                        setTimeout(() => {
+                            gameState.clickValue = originalClick;
+                            gameState.autoIncome = originalAuto;
+                            showNotification(`Distorção temporal encerrada!`);
+                            updateDisplay();
+                        }, 120000); // 120 segundos = 120000 milissegundos
+                    }
+                    
+                    updateDisplay();
+                }
+            });
+        });
+
+        // Renda automática
+        setInterval(() => {
+            if (gameState.autoIncome > 0) {
+                const income = (gameState.autoIncome * gameState.autoMultiplier * (1 + gameState.prestigeLevel * 0.1)) / 10;
+                gameState.coins += income;
+                gameState.totalMined += income;
+                updateDisplay();
+            }
+        }, 100);
+
+        // Toggle de música
+        musicToggle.addEventListener('click', () => {
+            gameState.musicEnabled = !gameState.musicEnabled;
+            musicToggle.textContent = gameState.musicEnabled ? '🔊 Música ON' : '🔇 Música OFF';
+            
+            if (gameState.musicEnabled) {
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume().then(() => {
+                        playBackgroundMusic();
+                    });
+                } else {
+                    playBackgroundMusic();
+                }
+            }
+        });
+
+        // Toggle da loja
+        shopToggle.addEventListener('click', () => {
+            shopModal.style.display = 'flex';
+        });
+
+        shopClose.addEventListener('click', () => {
+            shopModal.style.display = 'none';
+        });
+
+        shopModal.addEventListener('click', (e) => {
+            if (e.target === shopModal) {
+                shopModal.style.display = 'none';
+            }
+        });
+
+        // Inicializar
+        updateClickerAppearance();
+        updateDisplay();
+        
+        // Iniciar música após interação do usuário
+        document.body.addEventListener('click', () => {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume().then(() => {
+                    if (gameState.musicEnabled) {
+                        playBackgroundMusic();
+                    }
+                });
+            }
+        }, { once: true });
+    </script>
+</body>
+</html>
+
